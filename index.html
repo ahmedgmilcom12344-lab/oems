@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>OEMS – Online Examination Management System</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#eef2f7;--sf:#fff;--ink:#0f1b2d;--mu:#5b6b80;--ln:#d5dde8;--ac:#1f7a70;--acT:#fff;--rd:#c93c3c;--am:#f2a93b;--nv:#14284b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1624;--sf:#16233a;--ink:#eaf0f8;--mu:#93a4bb;--ln:#2a3b57;--ac:#3cc2b2;--acT:#08201d;--rd:#ff6b6b;--nv:#050c18;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'IBM Plex Sans',system-ui,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:20px}
+.top{background:var(--nv);color:#fff}.top .in{max-width:960px;margin:0 auto;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:22px;letter-spacing:1px}.brand b{color:var(--am)}.top button{background:transparent;color:#fff;border-color:#ffffff55}.chip{font-size:15px;opacity:.9}
+h1{font-size:30px;margin:0 0 6px}h2{font-size:22px;margin:0 0 12px}h3{font-size:18px;margin:0 0 6px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:18px;margin-bottom:16px}
+.mu{color:var(--mu)}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+input,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);margin:4px 0 12px}
+label{font-size:14px;font-weight:600;color:var(--mu)}
+button{font:inherit;font-weight:600;padding:9px 16px;border-radius:8px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);cursor:pointer}
+button.p{background:var(--ac);color:var(--acT);border-color:var(--ac)}button.d{color:var(--rd)}button.lnk{border:0;background:none;color:var(--ac);padding:4px 0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--am);outline-offset:1px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--ln);font-size:15px}
+.tblw{overflow-x:auto}.err{color:var(--rd);font-weight:600;min-height:24px}
+.hero{text-align:center;padding:36px 0 24px}.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.portal{text-align:left;padding:22px;border-radius:14px;display:block}.portal:hover{border-color:var(--ac)}
+.ic{display:inline-flex;width:44px;height:44px;border-radius:50%;background:var(--ac);color:var(--acT);align-items:center;justify-content:center;font-size:20px;margin-bottom:10px}
+.auth{max-width:440px;margin:16px auto}.tag{display:inline-block;font-size:13px;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac);border-radius:20px;padding:2px 10px;margin-top:4px}
+.opt{display:flex;gap:10px;align-items:center;border:2px solid var(--ln);border-radius:8px;padding:10px 12px;margin:8px 0;cursor:pointer;font-weight:400;font-size:17px;color:var(--ink)}
+.opt.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}.opt input{width:auto;margin:0}
+.qimg{max-width:100%;max-height:320px;border-radius:8px;margin:6px 0 10px;border:1px solid var(--ln)}
+.timer{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;text-align:center;font-size:34px;font-weight:700;padding:10px;border-radius:10px;background:var(--nv);color:#fff;margin-bottom:14px}
+.timer.low{background:var(--rd)}.score{font-size:64px;font-weight:700;color:var(--ac);line-height:1}
+.warn{background:var(--rd);color:#fff;padding:12px 14px;border-radius:10px;margin-bottom:14px;font-weight:600}
+</style></head><body><div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L=['','First','Second','Third','Fourth'],dur=m=>m>=1?+m.toFixed(1)+' min':Math.round(m*60)+' sec';
+const S={user:null,portal:null,mode:'login',err:'',tab:'exams',data:null,nq:[],pimg:null,delc:'',take:null,last:null,code:''};
+let token='';try{token=sessionStorage.getItem('oems-token')||''}catch(e){}
+async function api(path,method='GET',body){try{const r=await fetch(path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body?JSON.stringify(body):undefined});
+const j=await r.json().catch(()=>({}));if(r.status===401&&S.user){logout();S.err='Your session ended. Please log in again.';render();return null}if(!r.ok){S.err=j.error||'Something went wrong.';return null}S.err='';return j}catch(e){S.err='Cannot reach the server. Check your connection.';return null}}
+const setTok=t=>{token=t;try{t?sessionStorage.setItem('oems-token',t):sessionStorage.removeItem('oems-token')}catch(e){}};
+const fail=m=>{S.err=m;const el=$('.err');el?el.textContent=m:render()};
+function portal(p){S.portal=p;S.mode='login';S.err='';render()}
+async function enter(r){if(!r)return fail(S.err);setTok(r.token);S.user=r.user;S.tab=r.user.role=='admin'?'users':'exams';S.err='';await load();render()}
+async function studentLogin(){enter(await api('/api/student/login','POST',{name:$('#fn').value,email:$('#em').value,stage:$('#st').value,sec:$('#sc').value}))}
+async function login(){enter(await api('/api/login','POST',{role:S.portal,email:$('#em').value,password:$('#pw').value,code:$('#tc')?$('#tc').value:''}))}
+async function register(){enter(await api('/api/teacher/register','POST',{name:$('#fn').value,email:$('#em').value,password:$('#pw').value,code:$('#tc').value}))}
+function stopAll(){clearInterval(S.t1);clearInterval(S.t3);S.take=null;S.finishing=false}
+function logout(){stopAll();setTok('');S.user=null;S.portal=null;S.delc='';S.data=null;render()}
+async function load(){if(!S.user)return;const r=S.user.role,t=S.tab;let d=null;
+if(r=='student')d=await api(t=='mine'?'/api/results':'/api/exams');else if(t=='exams')d=await api('/api/exams/mine');else if(t=='res')d=await api('/api/results');else if(t=='pro')d=await api('/api/proctor');else if(t=='users')d=await api('/api/users');
+S.data=d}
+async function go(t){S.tab=t;S.err='';S.delc='';S.data=null;render();await load();render()}
+/* exam taking */
+async function startExam(id){const r=await api('/api/exams/'+id+'/start','POST');if(!r){await load();return render()}
+S.take={id,title:r.title,qs:r.qs,ans:r.ans,end:r.end,off:r.now-Date.now(),warns:r.warns,leaves:r.leaves,reasons:r.reasons||[]};render();tick();S.t1=setInterval(tick,250);S.t3=setInterval(poll,2000)}
+function tick(){if(!S.take)return;const l=S.take.end-(Date.now()+S.take.off),el=$('#tm');if(l<=0)return finish(true);const t=Math.ceil(l/1000);
+if(el){el.textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');el.classList.toggle('low',l<=300000)}}
+function pick(i,j){S.take.ans[i]=j;api('/api/exams/'+S.take.id+'/answer','POST',{i,a:j});render();tick()}
+async function poll(){if(!S.take)return;const r=await api('/api/exams/'+S.take.id+'/status');if(!r||!S.take)return;
+if(r.banned){stopAll();S.tab='removed';return render()}if(r.state=='Submitted')return finish(true);
+if(r.warns!==S.take.warns||r.leaves!==S.take.leaves){S.take.warns=r.warns;S.take.leaves=r.leaves;S.take.reasons=r.reasons;render();tick()}}
+async function finish(auto){if(!S.take||S.finishing)return;S.finishing=true;const id=S.take.id;clearInterval(S.t1);clearInterval(S.t3);const r=await api('/api/exams/'+id+'/submit','POST',{});
+S.take=null;S.finishing=false;if(!r){S.tab='exams';await load();return render()}S.last=r;S.tab='result';render()}
+let lastLeave=0;function onLeave(){if(!S.take)return;const n=Date.now();if(n-lastLeave<2500)return;lastLeave=n;
+api('/api/exams/'+S.take.id+'/leave','POST').then(r=>{if(r&&S.take){S.take.leaves=r.leaves;S.take.warns=r.warns;S.take.reasons=r.reasons;render();tick();if(r.banned)poll()}})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)onLeave()});window.addEventListener('blur',onLeave);
+/* staff actions */
+async function act(a,k){await api('/api/proctor/'+a,'POST',{key:k});await load();render()}
+async function delUser(id){if(S.delc!==id){S.delc=id;return render()}S.delc='';await api('/api/users/'+id,'DELETE');await load();render()}
+async function delExam(id){if(S.delc!=='e'+id){S.delc='e'+id;return render()}S.delc='';await api('/api/exams/'+id,'DELETE');await load();render()}
+async function setCode(){const r=await api('/api/code','PUT',{code:$('#nc').value});if(!r)return($('#ce').textContent=S.err);await load();render()}
+function shrink(f,cb){const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};i.src=r.result};r.readAsDataURL(f)}
+function pickImg(el){const f=el.files[0];if(f)shrink(f,d=>{S.pimg=d;$('#pv').innerHTML='<img class="qimg" style="max-width:220px" src="'+d+'" alt="Question image preview">'})}
+function qt(){const t=$('#qty').value;$('#opts').style.display=t=='mcq'?'':'none';$('#ca').innerHTML=t=='mcq'?['A','B','C','D'].map((l,i)=>`<option value="${i}">${l}</option>`).join(''):'<option value="0">True</option><option value="1">False</option>'}
+const ql=()=>S.nq.map((q,i)=>`<p>${i+1}. [${q.type=='mcq'?'MCQ':'True/False'}${q.img?' + image':''}] ${esc(q.q)} <span class="mu">(answer: ${esc(q.o[q.a])})</span> <button class="d" onclick="S.nq.splice(${i},1);$('#ql').innerHTML=ql()">Remove</button></p>`).join('')||'<p class="mu">No questions yet.</p>';
+function addQ(){const t=$('#qty').value,q=$('#nqq').value.trim(),o=t=='mcq'?[1,2,3,4].map(i=>$('#o'+i).value.trim()):['True','False'];
+if(!q&&!S.pimg)return($('#qe').textContent='Write the question text or attach an image.');if(o.some(x=>!x))return($('#qe').textContent='Fill all 4 options.');
+S.nq.push({type:t,q:q||'Look at the image and answer.',img:S.pimg,o,a:+$('#ca').value});S.pimg=null;['nqq','o1','o2','o3','o4','qi'].forEach(i=>$('#'+i).value='');$('#pv').innerHTML='';$('#qe').textContent='';$('#ql').innerHTML=ql()}
+async function saveExam(){const r=await api('/api/exams','POST',{title:$('#et').value,mins:$('#em').value,stage:$('#es').value,sec:$('#esc').value,qs:S.nq});if(!r)return($('#qe').textContent=S.err);S.nq=[];S.pimg=null;go('exams')}
+/* views */
+const tabs=t=>`<div class="row" style="margin-bottom:14px">${t.map(([k,l])=>`<button class="${S.tab==k?'p':''}" onclick="go('${k}')">${l}</button>`).join('')}</div>`;
+const tg=e=>`<span class="tag">Stage ${L[e.stage]} · ${e.sec=='AB'?'Sections A & B':'Section '+e.sec}</span>`;
+const tbl=(h,rows,empty)=>`<div class="tblw"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.join('')||`<tr><td colspan="${h.length}" class="mu">${empty}</td></tr>`}</table></div>`;
+function createTab(){const o=(a,b)=>`<option value="${a}">${b}</option>`;return `<div class="card"><h2>Create exam</h2><label>Title</label><input id="et"><div class="row"><div style="flex:1"><label>Duration (minutes)</label><input id="em" type="number" min="0.1" step="0.1" value="30"></div><div style="flex:1"><label>Stage</label><select id="es">${[1,2,3,4].map(i=>o(i,L[i])).join('')}</select></div><div style="flex:1"><label>Section</label><select id="esc">${o('AB','Both A & B')+o('A','A only')+o('B','B only')}</select></div></div>
+<h3>Questions</h3><div id="ql">${ql()}</div><hr style="border:0;border-top:1px solid var(--ln);margin:14px 0"><label>Question type</label><select id="qty" onchange="qt()">${o('mcq','Multiple choice (MCQ)')+o('tf','True / False')}</select><label>Question text</label><input id="nqq"><label>Image (optional)</label><input id="qi" type="file" accept="image/*" onchange="pickImg(this)"><div id="pv"></div>
+<div id="opts">${[1,2,3,4].map(i=>`<label>Option ${'ABCD'[i-1]}</label><input id="o${i}">`).join('')}</div><label>Correct answer</label><select id="ca">${['A','B','C','D'].map((l,i)=>o(i,l)).join('')}</select><div class="err" id="qe" role="alert"></div><div class="row"><button onclick="addQ()">Add question</button><button class="p" onclick="saveExam()">Save exam</button></div></div>`}
+function landing(){return `<div class="wrap"><div class="hero"><h1>Online Examination Management System</h1><p class="mu">Choose your entrance to continue.</p></div><div class="grid3">${[['student','Student','Enter with your full name, email, stage and section.'],['teacher','Instructor','Create exams and supervise them. An instructor code is required.'],['admin','Main administrator','Manage accounts, the instructor code and supervision.']].map(([k,t,d])=>`<button class="portal" onclick="portal('${k}')"><span class="ic">${t[0]}</span><h3>${t}</h3><p class="mu" style="margin:0">${d}</p></button>`).join('')}</div></div>`}
+function auth(){const p=S.portal,reg=S.mode=='reg'&&p=='teacher',nm={student:'Student entrance',teacher:'Instructor '+(reg?'registration':'login'),admin:'Administrator login'}[p];
+const f=p=='student'?`<label>Full name (three parts)</label><input id="fn" autocomplete="name"><label>Email</label><input id="em" type="email" autocomplete="email"><div class="row"><div style="flex:1"><label>Stage</label><select id="st">${[1,2,3,4].map(i=>`<option value="${i}">${L[i]}</option>`).join('')}</select></div><div style="flex:1"><label>Section</label><select id="sc"><option>A</option><option>B</option></select></div></div>`
+:`${reg?'<label>Full name</label><input id="fn">':''}<label>Email</label><input id="em" type="email" autocomplete="email"><label>Password</label><input id="pw" type="password" autocomplete="${reg?'new-password':'current-password'}">${p=='teacher'?'<label>Instructor code</label><input id="tc" type="password">':''}`;
+const act=p=='student'?'studentLogin()':reg?'register()':'login()';
+return `<div class="wrap"><button onclick="portal(null)">← Back</button><div class="card auth"><h2>${nm}</h2>${f}<div class="err" role="alert">${esc(S.err)}</div><button class="p" onclick="${act}">${p=='student'?'Enter':reg?'Create account':'Log in'}</button>${p=='teacher'?`<p class="mu" style="margin:14px 0 0">${reg?'Already registered?':'New instructor?'} <button class="lnk" onclick="S.mode='${reg?'login':'reg'}';S.err='';render()">${reg?'Log in':'Create an account'}</button></p>`:''}</div></div>`}
+function view(){if(!S.user)return S.portal?auth():landing();const u=S.user,info=u.role=='student'?` · Stage ${L[u.stage]} · Section ${u.sec}`:'';
+const hd=`<div class="top"><div class="in"><span class="brand">OE<b>MS</b></span><span class="chip">${esc(u.name)}${info} · ${{student:'Student',teacher:'Instructor',admin:'Administrator'}[u.role]}</span><button onclick="logout()">Log out</button></div></div><div class="wrap">`,ft='</div>',d=S.data,ld='<div class="card mu">Loading…</div>';
+if(S.take){const t=S.take,wn=t.warns?`<div class="warn" role="alert">Warning ${t.warns}: suspected cheating was reported${t.reasons.length?' — '+esc(t.reasons[t.reasons.length-1]):''}. Another violation may remove you from this exam.</div>`:'';
+return hd+`<div class="timer" id="tm">--:--</div>${wn}<p class="mu">Leaving this page is recorded (${t.leaves} so far). After 3 exits a cheating warning is issued automatically.</p><h2>${esc(t.title)}</h2>`+t.qs.map((q,i)=>`<div class="card"><h3>${i+1}. ${esc(q.q)}</h3>${q.img?`<img class="qimg" src="${esc(q.img)}" alt="Question image">`:''}${q.o.map((o,j)=>`<label class="opt ${t.ans[i]===j?'on':''}"><input type="radio" name="q${i}" ${t.ans[i]===j?'checked':''} onchange="pick(${i},${j})">${esc(o)}</label>`).join('')}</div>`).join('')+`<div class="row sp"><span class="mu">Answers are saved on the server as you choose them</span><button class="p" onclick="finish(false)">Submit exam</button></div>`+ft}
+if(S.tab=='removed')return hd+`<div class="card"><h2>You were removed from this exam</h2><p>Your exam was ended because of a suspected cheating violation. You cannot return to this exam. Your other exams are not affected.</p><button class="p" onclick="go('exams')">Back to exams</button></div>`+ft;
+if(S.tab=='result'&&S.last){const r=S.last;return hd+`<div class="card"><h2>${esc(r.title)}</h2>${r.auto?'<p class="err">Time expired. Your answers were submitted automatically.</p>':''}<div class="score">${r.sc}/${r.total}</div><p>Correct: ${r.sc} · Wrong: ${r.wrong} · Unanswered (scored zero): ${r.blank}</p><button class="p" onclick="go('exams')">Back to exams</button></div>`+ft}
+const er=S.err?`<p class="err">${esc(S.err)}</p>`:'';
+if(u.role=='student')return hd+tabs([['exams','My exams'],['mine','My results']])+er+(!d?ld:S.tab=='mine'?`<div class="card">${tbl(['Exam','Score','When'],d.map(r=>`<tr><td>${esc(r.title)}</td><td>${r.sc}/${r.total}${r.auto?' (auto)':''}</td><td>${new Date(r.at).toLocaleString()}</td></tr>`),'No results yet.')}</div>`:d.map(e=>`<div class="card row sp"><div><h3>${esc(e.title)}</h3><span class="mu">${e.n} questions · ${dur(e.mins)}</span><br>${tg(e)}</div>${e.status=='removed'?'<span class="err">Removed from this exam</span>':e.status=='done'?'<span class="mu">Completed</span>':`<button class="p" onclick="startExam(${e.id})">${e.status=='progress'?'Resume exam':'Start exam'}</button>`}</div>`).join('')||'<div class="card mu">No exams are available for your stage and section yet.</div>')+ft;
+const ad=u.role=='admin',t=ad?[['users','Users'],['exams','Exams'],['res','Results'],['pro','Proctoring']]:[['exams','My exams'],['new','Create exam'],['res','Results'],['pro','Proctoring']];let b;
+if(S.tab=='new')b=createTab();else if(!d)b=ld;
+else if(S.tab=='exams')b=d.map(e=>`<div class="card row sp"><div><h3>${esc(e.title)}</h3><span class="mu">${e.n} questions · ${dur(e.mins)}</span><br>${tg(e)}</div><button class="d" onclick="delExam(${e.id})">${S.delc=='e'+e.id?'Confirm delete':'Delete'}</button></div>`).join('')||'<div class="card mu">No exams yet.</div>';
+else if(S.tab=='res')b=`<div class="card"><h2>Grade report</h2>${tbl(['Exam','Student','Class','Score','Submitted'],d.map(r=>`<tr><td>${esc(r.title)}</td><td>${esc(r.name)}</td><td>${esc(r.info)}</td><td>${r.sc}/${r.total}${r.auto?' (auto)':''}</td><td>${new Date(r.at).toLocaleString()}</td></tr>`),'No submissions yet.')}</div>`;
+else if(S.tab=='pro')b=`<div class="card"><h2>Exam proctoring</h2><p class="mu">Warn a student you suspect of cheating, or remove them from the exam. Students who leave the exam page more than 3 times get an automatic warning. A removed student cannot return to that exam; others are not affected.</p>${tbl(['Student','Class','Exam','Status','Warnings','Exits',''],d.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.info)}</td><td>${esc(s.title)}</td><td>${esc(s.state)}</td><td>${s.warns}${s.reasons.length?'<br><small class="mu">'+esc(s.reasons[s.reasons.length-1])+'</small>':''}</td><td>${s.leaves}</td><td>${s.banned?`<button data-k="${esc(s.key)}" onclick="act('reinstate',this.dataset.k)">Reinstate</button>`:s.state=='In progress'?`<button data-k="${esc(s.key)}" onclick="act('warn',this.dataset.k)">Warn</button> <button class="d" data-k="${esc(s.key)}" onclick="act('expel',this.dataset.k)">Remove</button>`:''}</td></tr>`),'No sessions yet. They appear when a student starts an exam.')}</div>`;
+else{const del=x=>x.id==u.id||x.role=='admin'?'<span class="mu">—</span>':`<button class="d" data-id="${esc(x.id)}" onclick="delUser(this.dataset.id)">${S.delc==x.id?'Confirm delete':'Delete'}</button>`,st=d.users.filter(x=>x.role=='student'),tc=d.users.filter(x=>x.role=='teacher');
+b=`<div class="card"><h2>Instructor access code</h2><p class="mu">Only people who know this code can register or log in as instructors. Current code: <b>${esc(d.code)}</b></p><div class="row"><input id="nc" placeholder="New code" style="max-width:260px;margin:0"><button class="p" onclick="setCode()">Change code</button></div><div class="err" id="ce"></div></div>
+<div class="card"><h2>Students (${st.length})</h2>${tbl(['Name','Email','Stage','Section',''],st.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.email)}</td><td>${L[x.stage]}</td><td>${x.sec}</td><td>${del(x)}</td></tr>`),'No students yet.')}</div><div class="card"><h2>Instructors (${tc.length})</h2>${tbl(['Name','Email',''],tc.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.email)}</td><td>${del(x)}</td></tr>`),'No instructors yet.')}</div>`}
+return hd+tabs(t)+(S.tab=='new'?'':er)+b+ft}
+function render(){$('#app').innerHTML=view()}
+let lastJ='';setInterval(async()=>{if(S.user&&S.user.role!='student'&&S.tab=='pro'&&!S.take){await load();const j=JSON.stringify(S.data);if(j!==lastJ){lastJ=j;render()}}},3000);
+(async()=>{if(token){const r=await api('/api/me');if(r){S.user=r;S.tab=r.role=='admin'?'users':'exams';await load()}else setTok('')}S.err='';render()})();
+</script></body></html>
